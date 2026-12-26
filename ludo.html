@@ -1,0 +1,127 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Neon Ludo</title>
+<style>
+body{margin:0;background:#05060d;color:#e6e9ff;font-family:system-ui,sans-serif;text-align:center;padding:10px 8px 70px}
+a{color:#00f0ff}
+canvas{width:min(92vw,520px);height:min(92vw,520px);display:block;margin:6px auto;border:1px solid #8b5cf6;border-radius:8px;cursor:pointer;touch-action:manipulation}
+button{background:#0d0f1f;color:#00f0ff;border:1px solid #00f0ff;border-radius:20px;padding:10px 16px;margin:4px;font-size:1rem;cursor:pointer}
+button:disabled{opacity:.4;cursor:default}
+#msg{min-height:1.5em;font-weight:600;margin:6px}
+#dice{font-size:2rem;min-width:50px;display:inline-block}
+.row{display:flex;flex-wrap:wrap;justify-content:center;align-items:center}
+#menu{position:fixed;inset:0;background:rgba(5,6,13,.94);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:8px;z-index:50}
+#menu.hide{display:none}
+</style></head><body>
+<a href="index.html">← Home</a>
+<h2>🎲 Neon Ludo</h2>
+<canvas id="b" width="520" height="520"></canvas>
+<div id="msg"></div>
+<div class="row"><button id="roll">🎲 Roll</button><span id="dice">–</span><button id="again">Naya game</button></div>
+<div id="menu">
+  <h2>Ludo kaise khelna hai?</h2>
+  <button id="m1">1 Player vs AI (aap + 3 AI)</button>
+  <div>Ek hi phone par dost:</div>
+  <div class="row"><button class="pp" data-n="2">2 players</button><button class="pp" data-n="3">3 players</button><button class="pp" data-n="4">4 players</button></div>
+</div>
+<script src="arcade.js"></script>
+<script>
+const cv=document.getElementById('b'),x=cv.getContext('2d'),N=15,$=i=>document.getElementById(i);
+const COL=['#ff4d6d','#2ee59d','#ffd23f','#4cc9f0'],NAME=['Red','Green','Yellow','Blue'];
+const START=[1,14,27,40];
+const T=[];const add=l=>l.forEach(p=>T.push(p));
+add([[6,0],[6,1],[6,2],[6,3],[6,4],[6,5]]);add([[5,6],[4,6],[3,6],[2,6],[1,6],[0,6]]);add([[0,7]]);
+add([[0,8],[1,8],[2,8],[3,8],[4,8],[5,8]]);add([[6,9],[6,10],[6,11],[6,12],[6,13],[6,14]]);add([[7,14]]);
+add([[8,14],[8,13],[8,12],[8,11],[8,10],[8,9]]);add([[9,8],[10,8],[11,8],[12,8],[13,8],[14,8]]);add([[14,7]]);
+add([[14,6],[13,6],[12,6],[11,6],[10,6],[9,6]]);add([[8,5],[8,4],[8,3],[8,2],[8,1],[8,0]]);add([[7,0]]);
+const HOME=[[[7,1],[7,2],[7,3],[7,4],[7,5]],[[1,7],[2,7],[3,7],[4,7],[5,7]],[[7,13],[7,12],[7,11],[7,10],[7,9]],[[13,7],[12,7],[11,7],[10,7],[9,7]]];
+const BASE=[[0,0],[0,9],[9,9],[9,0]];
+let act=[],isH=[],tok=[],turn=0,dice=0,phase='roll',busy=false,over=false;
+const s=()=>cv.width/N;
+const say=t=>$('msg').textContent=t;
+const cur=()=>act[turn];
+function cell(c,p,i){
+  if(p<0)return[BASE[c][0]+1+(i>>1)*3,BASE[c][1]+1+(i&1)*3];
+  if(p<=50)return T[(START[c]+p)%52];
+  if(p<=55)return HOME[c][p-51];
+  return[7,7];
+}
+const legal=(c,i,d)=>{const p=tok[c][i];return p<0?d===6:p+d<=56};
+const movable=(c,d)=>[0,1,2,3].filter(i=>legal(c,i,d));
+function setup(n,ai){
+  act=[];for(let c=0;c<(ai?4:n);c++)act.push(c);
+  isH=[0,1,2,3].map(c=>ai?c===0:c<n);
+  tok=[0,1,2,3].map(()=>[-1,-1,-1,-1]);
+  turn=0;phase='roll';dice=0;over=false;busy=false;
+  $('dice').textContent='–';$('menu').classList.add('hide');
+  say(NAME[cur()]+' ki baari. Roll dabao.');
+  draw();if(!isH[cur()])setTimeout(rollDice,600);
+}
+function next(extra){
+  if(extra&&!over){phase='roll';say(NAME[cur()]+' phir se roll karo!')}
+  else{turn=(turn+1)%act.length;phase='roll';say(NAME[cur()]+' ki baari')}
+  draw();
+  if(!isH[cur()]&&!over)setTimeout(rollDice,600);
+}
+function rollDice(){
+  if(busy||over||phase!=='roll')return;
+  dice=1+(Math.random()*6|0);$('dice').textContent=dice;
+  const c=cur(),m=movable(c,dice);
+  if(!m.length){say(NAME[c]+' ko '+dice+' mila, koi chaal nahi');busy=true;setTimeout(()=>{busy=false;next(false)},900);draw();return}
+  phase='move';
+  if(!isH[c]){busy=true;setTimeout(()=>ai(c,m),600);draw();return}
+  if(m.length===1){busy=true;setTimeout(()=>move(c,m[0]),350)}
+  else say(NAME[c]+': jo token chalna hai, board par click karo');
+  draw();
+}
+function ai(c,m){
+  let best=m[0],bs=-1e9;
+  for(const i of m){
+    const p=tok[c][i],np=p<0?0:p+dice;let sc=p<0?5:0;
+    sc+=np===56?8:0;
+    if(np>=0&&np<=50){const cl=(START[c]+np)%52;if(!START.includes(cl)&&others(c,cl))sc+=10}
+    sc+=p;
+    if(sc>bs){bs=sc;best=i}
+  }
+  move(c,best);
+}
+function others(c,cl){
+  for(const k of act)if(k!==c)for(let j=0;j<4;j++){const v=tok[k][j];if(v>=0&&v<=50&&(START[k]+v)%52===cl)return true}
+  return false;
+}
+function move(c,i){
+  busy=true;const p=tok[c][i],np=p<0?0:p+dice;tok[c][i]=np;let cap=false;
+  if(np<=50){const cl=(START[c]+np)%52;
+    if(!START.includes(cl))for(const k of act)if(k!==c)for(let j=0;j<4;j++){const v=tok[k][j];if(v>=0&&v<=50&&(START[k]+v)%52===cl){tok[k][j]=-1;cap=true}}}
+  if(tok[c].every(v=>v===56)){over=true;say('🏆 '+NAME[c]+' jeet gaya!');busy=false;draw();return}
+  say(NAME[c]+' ne token chala'+(cap?', ek token ghar bheja gaya!':''));
+  draw();
+  const extra=dice===6||cap;
+  setTimeout(()=>{busy=false;next(extra)},450);
+}
+cv.addEventListener('click',e=>{
+  const r=cv.getBoundingClientRect(),px=(e.clientX-r.left)*cv.width/r.width,py=(e.clientY-r.top)*cv.height/r.height;
+  if(phase!=='move'||busy||over||!isH[cur()])return;
+  const c=cur(),m=movable(c,dice);let best=-1,bd=1e9;
+  for(const i of m){const[rr,cc]=cell(c,tok[c][i],i),dx=(cc+.5)*s()-px,dy=(rr+.5)*s()-py,d=dx*dx+dy*dy;if(d<bd){bd=d;best=i}}
+  if(best>=0&&bd<(s()*1.5)**2)move(c,best);
+});
+$('roll').onclick=rollDice;
+$('again').onclick=()=>$('menu').classList.remove('hide');
+$('m1').onclick=()=>setup(4,true);
+document.querySelectorAll('.pp').forEach(b=>b.onclick=()=>setup(+b.dataset.n,false));
+function draw(){
+  const S=s();x.fillStyle='#0d0f1f';x.fillRect(0,0,cv.width,cv.height);
+  for(let c=0;c<4;c++){x.fillStyle=COL[c]+'33';x.fillRect(BASE[c][1]*S,BASE[c][0]*S,6*S,6*S)}
+  x.strokeStyle='#2a2f55';x.lineWidth=1;
+  for(const[r,c]of T){x.fillStyle='#1a1d35';x.fillRect(c*S,r*S,S,S);x.strokeRect(c*S,r*S,S,S)}
+  for(let c=0;c<4;c++){x.fillStyle=COL[c];x.fillRect(T[START[c]][1]*S,T[START[c]][0]*S,S,S);
+    for(const[r,cc]of HOME[c]){x.fillStyle=COL[c]+'aa';x.fillRect(cc*S,r*S,S,S)}}
+  x.fillStyle='#fff';x.fillRect(6*S,6*S,3*S,3*S);
+  for(const c of act)for(let i=0;i<4;i++){
+    const p=tok[c][i],[r,cc]=cell(c,p,i),cx=(cc+.5)*S,cy=(r+.5)*S;
+    if(phase==='move'&&isH[cur()]&&c===cur()&&legal(c,i,dice)){x.strokeStyle='#ffffff';x.lineWidth=3;x.beginPath();x.arc(cx,cy,S*.46,0,Math.PI*2);x.stroke()}
+    x.fillStyle=COL[c];x.strokeStyle='#fff';x.lineWidth=2;x.beginPath();x.arc(cx,cy,S*.34,0,Math.PI*2);x.fill();x.stroke();
+  }
+  $('roll').disabled=over||busy||phase!=='roll'||!isH[cur()];
+}
+draw();
+</script></body></html>
