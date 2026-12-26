@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Neon Dash</title>
+<style>
+html,body{margin:0;height:100%;background:#05060d;color:#e6e9ff;font-family:system-ui,sans-serif;overflow:hidden}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<script>
+const cv=document.getElementById('c'),x=cv.getContext('2d');
+let W,H,L,lane,items,speed,score,best=0,state='menu',t=0;
+try{best=+localStorage.getItem('neonDash')||0}catch(e){}
+function resize(){const d=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*d;cv.height=H*d;x.setTransform(d,0,0,d,0,0)}
+addEventListener('resize',resize);resize();
+const lanePos=i=>W/2+(i-1)*Math.min(W*.28,140);
+function start(){lane=1;items=[];speed=4;score=0;t=0;state='play'}
+function go(){state='over';if(score>best){best=score;try{localStorage.setItem('neonDash',best)}catch(e){}}}
+function move(d){if(state==='play')lane=Math.max(0,Math.min(2,lane+d))}
+addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft'||e.key==='a')move(-1);
+  if(e.key==='ArrowRight'||e.key==='d')move(1);
+  if(e.key===' '||e.key==='Enter'){if(state!=='play')start()}
+});
+cv.addEventListener('pointerdown',e=>{
+  if(state!=='play'){start();return}
+  move(e.clientX<W/2?-1:1);
+});
+function spawn(){
+  const n=Math.random()<.5?1:2;
+  const lanes=[0,1,2].sort(()=>Math.random()-.5).slice(0,n);
+  for(const l of lanes){
+    items.push({l,y:-40,star:Math.random()<.35});
+  }
+}
+function drawCube(cx,cy,s,col){
+  x.shadowBlur=18;x.shadowColor=col;x.fillStyle=col;
+  x.fillRect(cx-s/2,cy-s/2,s,s);
+  x.shadowBlur=0;
+}
+function frame(){
+  x.fillStyle='#05060d';x.fillRect(0,0,W,H);
+  // lane guides
+  x.strokeStyle='rgba(139,92,246,.35)';x.lineWidth=2;
+  for(let i=0;i<3;i++){x.beginPath();x.moveTo(lanePos(i),0);x.lineTo(lanePos(i),H);x.stroke()}
+  const playerY=H*.8,s=Math.min(W*.12,60);
+  if(state==='play'){
+    t++;
+    speed+=.0015;
+    if(t%(Math.max(25,60-Math.floor(speed*2)))===0)spawn();
+    for(const it of items)it.y+=speed;
+    for(const it of items){
+      if(Math.abs(it.y-playerY)<s*.6&&it.l===lane){
+        if(it.star){score+=5;it.l=-1}
+        else{go();}
+      }
+    }
+    items=items.filter(it=>it.y<H+50&&it.l>=0);
+    if(state==='play')score+=0.1;
+  }
+  for(const it of items){
+    const cx=lanePos(it.l);
+    if(it.star){
+      x.shadowBlur=14;x.shadowColor='#ffd23f';x.fillStyle='#ffd23f';
+      x.beginPath();x.arc(cx,it.y,12,0,Math.PI*2);x.fill();x.shadowBlur=0;
+    }else{
+      x.shadowBlur=14;x.shadowColor='#ff2bd6';x.fillStyle='#ff2bd6';
+      x.fillRect(cx-s*.4,it.y-12,s*.8,24);x.shadowBlur=0;
+    }
+  }
+  if(state!=='over'||true){
+    drawCube(lanePos(lane),playerY,s*.7,'#00f0ff');
+  }
+  x.fillStyle='#e6e9ff';x.textAlign='center';
+  if(state==='play'){
+    x.font='bold 28px system-ui';x.fillText('Score '+Math.floor(score),W/2,40);
+  }else{
+    x.font='bold 42px system-ui';x.fillStyle='#00f0ff';
+    x.fillText(state==='menu'?'NEON DASH':'GAME OVER',W/2,H*.35);
+    x.font='20px system-ui';x.fillStyle='#e6e9ff';
+    if(state==='over')x.fillText('Score '+Math.floor(score)+' | Best '+Math.floor(best),W/2,H*.35+40);
+    x.fillText(state==='menu'?'Tap ya Space dabao, start karne ke liye':'Tap ya Space dabao, dobara khelne ke liye',W/2,H*.35+80);
+    x.fillStyle='#7a80a8';x.font='16px system-ui';
+    x.fillText('← → ya A D se lane badlo. Sitaare pakdo, pink block se bacho.',W/2,H*.35+120);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script></body></html>
