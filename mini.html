@@ -1,0 +1,26 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>NeonArcade Mini</title>
+<style>body{margin:0;background:#05060d;color:#e6e9ff;font-family:system-ui;text-align:center;padding:20px 12px 70px}a{color:#00f0ff}button,input{font-size:1.1rem;margin:4px;padding:12px;border-radius:10px;border:1px solid #00f0ff;background:#0d0f1f;color:#e6e9ff}canvas{max-width:100%;touch-action:none;border:1px solid #8b5cf6}.on{background:#ffd23f}</style></head><body>
+<a href="index.html">← Home</a><h1 id="h"></h1><p id="msg"></p><p>Score: <b id="score">0</b></p><div id="a"></div>
+<script>
+const $=i=>document.getElementById(i),A=$('a'),R=n=>Math.random()*n|0;
+let n=0;const add=(v=1)=>$('score').textContent=n+=v,say=t=>$('msg').textContent=t,head=(h,t)=>{$('h').textContent=h;say(t)};
+const btn=(t,f,p=A)=>{const b=document.createElement('button');b.textContent=t;b.onclick=()=>f(b);p.append(b);return b};
+const input=f=>{const i=document.createElement('input');A.append(i);i.onkeydown=e=>{if(e.key==='Enter'){f(i.value.trim());i.value=''}};btn('OK',()=>{f(i.value.trim());i.value=''});return i};
+const G={
+race(){head('Neon Racer','← → ya screen ke left/right tap. Cars se bacho.');const c=document.createElement('canvas');c.width=300;c.height=420;A.append(c);const x=c.getContext('2d');let l=1,cars=[],t=0,on=false;
+ const mv=d=>l=Math.max(0,Math.min(2,l+d));addEventListener('keydown',e=>{if(e.key==='ArrowLeft')mv(-1);if(e.key==='ArrowRight')mv(1)});
+ const draw=()=>{x.fillStyle='#0d0f1f';x.fillRect(0,0,300,420);x.fillStyle='#00f0ff';x.fillRect(l*100+30,340,40,65);x.fillStyle='#ff2bd6';cars.forEach(k=>x.fillRect(k.l*100+30,k.y,40,65))};
+ c.onpointerdown=e=>mv(e.offsetX<c.clientWidth/2?-1:1);
+ const loop=()=>{if(++t%50===0)cars.push({l:R(3),y:-70});cars.forEach(k=>k.y+=4+n/8);if(cars.some(k=>k.l===l&&k.y>275&&k.y<405)){on=false;draw();say('Game Over!');s.hidden=false;return}const b=cars.length;cars=cars.filter(k=>k.y<420);if(cars.length<b)add();draw();requestAnimationFrame(loop)};
+ const s=btn('Start',()=>{if(on)return;on=true;s.hidden=true;cars=[];n=0;add(0);l=1;loop()});draw()},
+react(){head('Reaction Test','Button dabao, phir GO aate hi dobara dabao.');let st=0,w;btn('Start',b=>{if(st){n=0;add(Date.now()-st);say('Time (ms), kam accha hai');st=0;b.textContent='Start'}else if(w){clearTimeout(w);w=0;say('Jaldi daba diya!');b.textContent='Start'}else{b.textContent='Ruko...';w=setTimeout(()=>{w=0;st=Date.now();b.textContent='GO!'},1000+R(3000))}})},
+aim(){head('Aim Trainer','🎯 par jitni jaldi ho tap karo.');A.style.cssText='position:relative;height:320px';const b=btn('🎯',()=>{add();b.style.left=R(80)+'%';b.style.top=R(260)+'px'});b.style.position='absolute'},
+math(){head('Math Sprint','Jawab likho aur Enter dabao.');let v;const q=()=>{const a=R(20),b=R(20);v=a+b;say(a+' + '+b+' = ?')};input(t=>{if(+t===v&&t)add();q()});q()},
+lights(){head('Lights Out','Saari lights bujhao.');let c=[];const f=i=>[i,i-3,i+3,i%3?i-1:-1,i%3<2?i+1:-1].forEach(j=>c[j]&&c[j].classList.toggle('on'));for(let i=0;i<9;i++){c[i]=btn('💡',()=>{f(i);if(!c.some(b=>b.classList.contains('on'))){add();say('Jeet gaye!');mix()}});if(i%3===2)A.append(document.createElement('br'))}const mix=()=>{f(R(9));f(R(9));f(R(9));if(!c.some(b=>b.classList.contains('on')))f(4)};mix()},
+guess(){head('Number Guess','1 se 100 ke beech number socha hai.');let v=1+R(100);input(t=>{const g=+t;if(!g)return;if(g===v){add();say('Sahi! Naya number socha.');v=1+R(100)}else say(g<v?'Aur bada':'Aur chhota')})},
+rps(){head('Rock Paper Scissors','Chuno!');const m=['✊','✋','✌️'];m.forEach((e,i)=>btn(e,()=>{const c=R(3),r=(i-c+3)%3;if(r===1)add();say('Computer: '+m[c]+' — '+['Draw','Aap jeete','Aap haare'][r])}))},
+type(){head('Speed Typing','Word type karke Enter dabao.');const W=['neon','arcade','rocket','galaxy','puzzle','racer','planet','dragon'];let w;const q=()=>say(w=W[R(8)]);input(t=>{if(t.toLowerCase()===w)add();q()});q()}
+};
+(G[new URLSearchParams(location.search).get('g')]||G.race)();
+</script><script src="arcade.js"></script>
+</body></html>
