@@ -1,0 +1,176 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>NeonArcade - Neon Flap</title><style>
+:root{--bg:#05060d;--cyan:#00f0ff;--magenta:#ff2bd6;--purple:#8b5cf6;--text:#e6e9ff;--muted:#7a80a8}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:radial-gradient(circle at top,#14163a 0%,var(--bg) 60%);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center}
+header{width:100%;display:flex;justify-content:space-between;align-items:center;padding:16px 5%;border-bottom:1px solid rgba(0,240,255,.15)}
+.logo{font-size:1.5rem;font-weight:800;color:var(--cyan);text-shadow:0 0 8px var(--cyan),0 0 20px var(--cyan);letter-spacing:2px;text-decoration:none}
+.logo span{color:var(--magenta);text-shadow:0 0 8px var(--magenta),0 0 20px var(--magenta)}
+nav a{color:var(--text);text-decoration:none;font-weight:600;margin-left:18px}
+nav a:hover{color:var(--cyan);text-shadow:0 0 10px var(--cyan)}
+h1{margin:24px 0 8px;color:var(--purple);text-shadow:0 0 12px var(--purple),0 0 30px var(--purple)}
+.stats{display:flex;gap:36px;margin:8px 0 18px;text-align:center}
+.stats small{display:block;color:var(--muted);font-size:.75rem;letter-spacing:2px;text-transform:uppercase}
+.stats b{font-size:1.6rem;color:var(--magenta);text-shadow:0 0 10px var(--magenta)}
+.stats .best b{color:var(--cyan);text-shadow:0 0 10px var(--cyan)}
+.wrap{position:relative;border:2px solid var(--cyan);border-radius:12px;box-shadow:0 0 25px rgba(0,240,255,.5);background:#03040a;touch-action:none}
+canvas{display:block;width:min(90vw,400px);height:auto;border-radius:10px}
+.overlay{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(5,6,13,.8);border-radius:10px;text-align:center}
+.overlay.hidden{display:none}
+.overlay h2{font-size:2rem;color:var(--magenta);text-shadow:0 0 12px var(--magenta),0 0 30px var(--magenta)}
+.overlay p{color:var(--muted)}
+button{margin-top:14px;padding:12px 28px;background:transparent;border:2px solid var(--cyan);color:var(--cyan);font-weight:700;font-size:1rem;border-radius:8px;cursor:pointer;box-shadow:0 0 12px rgba(0,240,255,.5)}
+button:hover{background:var(--cyan);color:var(--bg)}
+.hint{margin:18px 0 30px;color:var(--muted);font-size:.9rem;text-align:center}
+.msg{margin-top:16px;min-height:26px;color:var(--cyan);text-shadow:0 0 8px var(--cyan);font-weight:700;text-align:center}
+</style><style id="na-extra">
+.na-by{display:block;font-size:.72rem;color:var(--muted,#7a80a8);letter-spacing:1px;margin-top:2px;font-weight:500;text-shadow:none}
+.na-fab{position:fixed;right:18px;z-index:999;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;text-decoration:none;border:2px solid #00f0ff;background:#0d0f1f;color:#00f0ff;box-shadow:0 0 14px rgba(0,240,255,.6)}
+.na-wa{bottom:86px;border-color:#25D366;color:#25D366;box-shadow:0 0 14px rgba(37,211,102,.6)}
+.na-fb{bottom:150px;border-color:#ff2bd6;color:#ff2bd6;box-shadow:0 0 14px rgba(255,43,214,.6)}
+.na-bot{bottom:18px}
+.na-panel{position:fixed;right:18px;bottom:82px;width:300px;max-width:calc(100vw - 36px);background:#0d0f1f;border:1px solid rgba(0,240,255,.5);border-radius:14px;box-shadow:0 0 24px rgba(0,240,255,.4);z-index:1000;display:none;flex-direction:column;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#e6e9ff}
+.na-panel.open{display:flex}
+.na-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#14163a;color:#00f0ff;font-weight:700;border-bottom:1px solid rgba(0,240,255,.2)}
+.na-panel .na-x{background:none;border:none;color:#ff2bd6;font-size:1.1rem;cursor:pointer;padding:0 4px;margin:0;box-shadow:none}
+.na-msgs{height:260px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.na-m{padding:8px 10px;border-radius:10px;max-width:85%;line-height:1.4}
+.na-m.bot{background:rgba(0,240,255,.1);border:1px solid rgba(0,240,255,.25);align-self:flex-start}
+.na-m.me{background:rgba(255,43,214,.15);border:1px solid rgba(255,43,214,.3);align-self:flex-end}
+.na-row{display:flex;gap:6px;padding:10px;border-top:1px solid rgba(0,240,255,.2)}
+.na-row input,.na-form input,.na-form textarea{flex:1;background:#05060d;border:1px solid rgba(0,240,255,.35);color:#e6e9ff;border-radius:8px;padding:8px 10px;font:inherit;width:100%}
+.na-row button,.na-form button{margin:0;padding:8px 14px;font-size:.9rem}
+.na-modal{position:fixed;inset:0;background:rgba(5,6,13,.85);z-index:1001;display:none;align-items:center;justify-content:center;padding:20px}
+.na-modal.open{display:flex}
+.na-form{background:#0d0f1f;border:1px solid rgba(255,43,214,.5);box-shadow:0 0 24px rgba(255,43,214,.4);border-radius:14px;padding:22px;width:min(92vw,380px);display:flex;flex-direction:column;gap:10px;color:#e6e9ff;font-family:"Segoe UI",system-ui,sans-serif}
+.na-form h3{color:#ff2bd6;text-shadow:0 0 10px #ff2bd6}
+.na-form .na-row2{display:flex;gap:8px;justify-content:flex-end}
+.na-form .na-cancel{border-color:#7a80a8;color:#7a80a8;box-shadow:none}
+.na-form .na-cancel:hover{background:#7a80a8;color:#05060d}
+.na-footer{text-align:center;padding:18px;color:#7a80a8;font-size:.9rem;border-top:1px solid rgba(0,240,255,.1)}
+.na-footer a{color:#25D366;text-decoration:none;font-weight:700}
+</style>
+<style id="na-hl-css">
+.na-hl{color:#00f0ff;font-weight:800;text-shadow:0 0 8px #00f0ff,0 0 18px #00f0ff;letter-spacing:.5px}
+.na-top{width:100%;text-align:center;padding:10px 12px;background:linear-gradient(90deg,#0d0f1f,#14163a,#0d0f1f);border-bottom:1px solid rgba(255,43,214,.5);color:#e6e9ff;font-family:"Segoe UI",system-ui,sans-serif;font-size:1.05rem;position:relative;z-index:50}
+.na-top .na-hl{color:#ff2bd6;text-shadow:0 0 10px #ff2bd6,0 0 22px #ff2bd6;font-size:1.2rem}
+.na-footer{font-size:1.05rem}
+.na-footer .na-hl{font-size:1.2rem}
+.na-by{color:#00f0ff !important}
+</style>
+</head><body>
+<div class="na-top">Created by <span class="na-hl">HARSHIT LAKHORIYA</span> &nbsp;·&nbsp; <span class="na-hl">+91 9205205981</span></div>
+<header><a class="logo" href="index.html">NEON<span>ARCADE</span><span class="na-by">by HARSHIT LAKHORIYA</span></a><nav><a href="leaderboard.html">Leaderboard</a><a href="index.html">← Back</a></nav></header>
+<h1>Neon Flap</h1>
+<div class="stats"><div><small>Score</small><b id="score">0</b></div><div class="best"><small>Best</small><b id="best">0</b></div></div>
+<div class="wrap" id="wrap"><canvas id="c" width="320" height="480"></canvas><div class="overlay" id="ov"><h2 id="t">NEON FLAP</h2><p id="x">Press Space, click or tap to fly. Avoid the pipes.</p><button id="go">Start</button></div></div>
+<p class="hint">Space / click / tap = fly</p>
+<script>
+(()=>{const c=document.getElementById('c'),x=c.getContext('2d'),W=320,H=480,K='neonArcade.flap.best';
+let best=+localStorage.getItem(K)||0;document.getElementById('best').textContent=best;
+let bird,pipes,sc,run,frame;
+function reset(){bird={y:H/2,v:0};pipes=[];sc=0;frame=0;document.getElementById('score').textContent=0}
+function flap(){if(!run){return}bird.v=-6.5}
+function end(){run=false;if(sc>best){best=sc;localStorage.setItem(K,best);document.getElementById('best').textContent=best}document.getElementById('t').textContent='GAME OVER';document.getElementById('x').textContent='Score: '+sc;document.getElementById('go').textContent='Play again';document.getElementById('ov').classList.remove('hidden')}
+function upd(){frame++;bird.v+=.35;bird.y+=bird.v;
+ if(frame%95===0){const gap=130,top=60+Math.random()*(H-240-gap);pipes.push({x:W,top,gap,p:false})}
+ pipes.forEach(p=>{p.x-=2.6;
+  if(!p.p&&p.x+50<60){p.p=true;sc++;document.getElementById('score').textContent=sc}
+  if(60+14>p.x&&60-14<p.x+50&&(bird.y-14<p.top||bird.y+14>p.top+p.gap))end()});
+ pipes=pipes.filter(p=>p.x>-60);
+ if(bird.y<14||bird.y>H-14)end()}
+function draw(){x.fillStyle='#03040a';x.fillRect(0,0,W,H);
+ pipes.forEach(p=>{x.shadowBlur=14;x.shadowColor='#ff2bd6';x.strokeStyle='#ff2bd6';x.lineWidth=3;
+  x.strokeRect(p.x,-5,50,p.top+5);x.strokeRect(p.x,p.top+p.gap,50,H-p.top-p.gap+5)});
+ x.shadowBlur=20;x.shadowColor='#00f0ff';x.fillStyle='#00f0ff';x.beginPath();x.arc(60,bird.y,14,0,7);x.fill();x.shadowBlur=0}
+function loop(){if(run)upd();draw();requestAnimationFrame(loop)}
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();flap()}});
+c.addEventListener('touchstart',e=>{e.preventDefault();flap()},{passive:false});
+c.addEventListener('mousedown',flap);
+document.getElementById('go').onclick=()=>{reset();run=true;bird.v=-6.5;document.getElementById('ov').classList.add('hidden')};
+reset();loop()})();
+</script>
+<div class="na-footer"><span class="na-hl">HARSHIT LAKHORIYA</span> &nbsp;·&nbsp; <span class="na-hl">+91 9205205981</span></div>
+
+<a class="na-fab na-wa" href="https://wa.me/919205205981" target="_blank" rel="noopener" title="Chat on WhatsApp">&#128172;</a>
+<button class="na-fab na-fb" id="naFbBtn" title="Give Feedback">&#9998;</button>
+<button class="na-fab na-bot" id="naBotBtn" title="Chatbot">&#129302;</button>
+
+<div class="na-panel" id="naBot">
+  <header><span>NeonArcade Bot</span><button class="na-x" id="naBotX">✕</button></header>
+  <div class="na-msgs" id="naMsgs"></div>
+  <div class="na-row"><input id="naIn" placeholder="Ask something..." autocomplete="off"><button id="naSend">Send</button></div>
+</div>
+
+<div class="na-modal" id="naModal">
+  <div class="na-form">
+    <h3>Give Feedback</h3>
+    <input id="naFName" placeholder="Your name">
+    <textarea id="naFMsg" rows="4" placeholder="Your feedback or suggestion"></textarea>
+    <div class="na-row2"><button class="na-cancel" id="naFCancel">Cancel</button><button id="naFSend">Send</button></div>
+  </div>
+</div>
+
+<script id="na-script">
+(() => {
+  const $ = id => document.getElementById(id);
+  const WA = "https://wa.me/919205205981";
+  const FAQ = [
+    [/snake|saap/i, "Snake: move with arrow keys or WASD. When the game ends, enter your name and your score is saved to the leaderboard."],
+    [/memory|card/i, "Memory Match: find all 8 pairs. The goal is to win in as few moves as possible."],
+    [/dodger|space|ulkaa|asteroid/i, "Space Dodger: move the ship with ← → or A D, drag on mobile."],
+    [/pong/i, "Pong: move the paddle with W/S or ↑ ↓ and hit the ball back past the AI."],
+    [/breakout|brick/i, "Breakout: move the paddle with ← → and break all the bricks."],
+    [/flap|pipe/i, "Neon Flap: press Space, click or tap to fly through the gaps between pipes."],
+    [/tic|tac|toe/i, "Tic Tac Toe: you are X, AI is O. Get three in a row to win."],
+    [/whack|mole/i, "Whack-a-Mole: click as many moles as you can in 30 seconds."],
+    [/catch|color|colour/i, "Color Catch: catch the right color block in your basket, a wrong one costs a life."],
+    [/simon|pattern/i, "Simon Says: watch the pattern and press it in the same order. Each level gets longer."],
+    [/leaderboard|score|best/i, "The leaderboard is in the header. For now, scores are saved only in this browser."],
+    [/login|sign|account/i, "Login and sign up are not available yet. They will come after Firebase is connected."],
+    [/shop|payment|buy|khareed/i, "Shop and payment are not available yet. They will come later."],
+    [/contact|number|baat|whatsapp|whats/i, "To chat with Harshit on WhatsApp, click the green button."],
+    [/hi|hello|hey|namaste|kaise/i, "Hi! Ask me anything about the games, leaderboard or website."],
+  ];
+  const DEFAULT = "I don't have an answer for that. Use the feedback button, or message Harshit on WhatsApp.";
+  const msgs = $("naMsgs");
+  function add(t, who) {
+    const d = document.createElement("div");
+    d.className = "na-m " + who;
+    d.textContent = t;
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function answer(q) {
+    const hit = FAQ.find(([re]) => re.test(q));
+    add(hit ? hit[1] : DEFAULT, "bot");
+  }
+  add("Hi, I am the NeonArcade bot. What would you like to know?", "bot");
+  $("naBotBtn").onclick = () => $("naBot").classList.toggle("open");
+  $("naBotX").onclick = () => $("naBot").classList.remove("open");
+  function send() {
+    const v = $("naIn").value.trim();
+    if (!v) return;
+    add(v, "me");
+    $("naIn").value = "";
+    setTimeout(() => answer(v), 300);
+  }
+  $("naSend").onclick = send;
+  $("naIn").addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+
+  $("naFbBtn").onclick = () => $("naModal").classList.add("open");
+  $("naFCancel").onclick = () => $("naModal").classList.remove("open");
+  $("naFSend").onclick = () => {
+    const name = $("naFName").value.trim() || "Anonymous";
+    const text = $("naFMsg").value.trim();
+    if (!text) { alert("Please write something first."); return; }
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("neonArcade.feedback")) || []; } catch (e) {}
+    list.push({ name, text, date: new Date().toISOString() });
+    localStorage.setItem("neonArcade.feedback", JSON.stringify(list));
+    $("naFName").value = ""; $("naFMsg").value = "";
+    $("naModal").classList.remove("open");
+    alert("Thank you! Your feedback has been received.");
+  };
+})();
+</script>
+</body></html>

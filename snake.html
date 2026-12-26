@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NeonArcade - Neon Snake</title>
+<style>
+  :root {
+    --bg: #05060d;
+    --cyan: #00f0ff;
+    --magenta: #ff2bd6;
+    --text: #e6e9ff;
+    --muted: #7a80a8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: radial-gradient(circle at top, #14163a 0%, var(--bg) 60%);
+    color: var(--text);
+    font-family: "Segoe UI", system-ui, sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  header {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 5%;
+    border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+  }
+  .logo {
+    font-size: 1.5rem;
+    font-weight: 800;
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan), 0 0 20px var(--cyan);
+    letter-spacing: 2px;
+    text-decoration: none;
+  }
+  .logo span { color: var(--magenta); text-shadow: 0 0 8px var(--magenta), 0 0 20px var(--magenta); }
+  .back {
+    color: var(--text);
+    text-decoration: none;
+    font-weight: 600;
+  }
+  .back:hover { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+
+  .stats {
+    display: flex;
+    gap: 40px;
+    margin: 24px 0 16px;
+    font-size: 1.1rem;
+  }
+  .stats div { text-align: center; }
+  .stats small { display: block; color: var(--muted); font-size: 0.8rem; letter-spacing: 2px; text-transform: uppercase; }
+  .stats b {
+    font-size: 1.8rem;
+    color: var(--magenta);
+    text-shadow: 0 0 10px var(--magenta);
+  }
+  .stats .best b { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+
+  .board-wrap {
+    position: relative;
+    border: 2px solid var(--cyan);
+    border-radius: 12px;
+    box-shadow: 0 0 25px rgba(0, 240, 255, 0.5), inset 0 0 25px rgba(0, 240, 255, 0.15);
+    padding: 6px;
+    background: #03040a;
+  }
+  canvas {
+    display: block;
+    width: min(90vw, 420px);
+    height: auto;
+    aspect-ratio: 1 / 1;
+    border-radius: 6px;
+  }
+  .overlay {
+    position: absolute;
+    inset: 6px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: rgba(5, 6, 13, 0.8);
+    border-radius: 6px;
+    text-align: center;
+    gap: 14px;
+  }
+  .overlay.hidden { display: none; }
+  .overlay h2 {
+    font-size: 2rem;
+    color: var(--magenta);
+    text-shadow: 0 0 12px var(--magenta), 0 0 30px var(--magenta);
+  }
+  .overlay p { color: var(--muted); }
+  button.neon {
+    padding: 12px 28px;
+    background: transparent;
+    border: 2px solid var(--cyan);
+    color: var(--cyan);
+    font-weight: 700;
+    font-size: 1rem;
+    border-radius: 8px;
+    cursor: pointer;
+    box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+    transition: background 0.2s, color 0.2s;
+  }
+  button.neon:hover { background: var(--cyan); color: var(--bg); }
+
+  .controls-hint {
+    margin: 18px 0 30px;
+    color: var(--muted);
+    font-size: 0.9rem;
+    text-align: center;
+  }
+  .mobile-controls {
+    display: none;
+    margin-bottom: 30px;
+    grid-template-columns: repeat(3, 64px);
+    gap: 10px;
+  }
+  .mobile-controls button {
+    height: 64px;
+    font-size: 1.4rem;
+    background: rgba(0, 240, 255, 0.08);
+    border: 2px solid var(--cyan);
+    color: var(--cyan);
+    border-radius: 12px;
+    box-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+    cursor: pointer;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .mobile-controls .empty { border: none; background: none; box-shadow: none; }
+  @media (pointer: coarse) {
+    .mobile-controls { display: grid; }
+    .controls-hint.desktop-only { display: none; }
+  }
+</style>
+<style id="na-extra">
+.na-by{display:block;font-size:.72rem;color:var(--muted,#7a80a8);letter-spacing:1px;margin-top:2px;font-weight:500;text-shadow:none}
+.na-fab{position:fixed;right:18px;z-index:999;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;cursor:pointer;text-decoration:none;border:2px solid #00f0ff;background:#0d0f1f;color:#00f0ff;box-shadow:0 0 14px rgba(0,240,255,.6)}
+.na-wa{bottom:86px;border-color:#25D366;color:#25D366;box-shadow:0 0 14px rgba(37,211,102,.6)}
+.na-fb{bottom:150px;border-color:#ff2bd6;color:#ff2bd6;box-shadow:0 0 14px rgba(255,43,214,.6)}
+.na-bot{bottom:18px}
+.na-panel{position:fixed;right:18px;bottom:82px;width:300px;max-width:calc(100vw - 36px);background:#0d0f1f;border:1px solid rgba(0,240,255,.5);border-radius:14px;box-shadow:0 0 24px rgba(0,240,255,.4);z-index:1000;display:none;flex-direction:column;overflow:hidden;font-family:"Segoe UI",system-ui,sans-serif;color:#e6e9ff}
+.na-panel.open{display:flex}
+.na-panel header{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#14163a;color:#00f0ff;font-weight:700;border-bottom:1px solid rgba(0,240,255,.2)}
+.na-panel .na-x{background:none;border:none;color:#ff2bd6;font-size:1.1rem;cursor:pointer;padding:0 4px;margin:0;box-shadow:none}
+.na-msgs{height:260px;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:.9rem}
+.na-m{padding:8px 10px;border-radius:10px;max-width:85%;line-height:1.4}
+.na-m.bot{background:rgba(0,240,255,.1);border:1px solid rgba(0,240,255,.25);align-self:flex-start}
+.na-m.me{background:rgba(255,43,214,.15);border:1px solid rgba(255,43,214,.3);align-self:flex-end}
+.na-row{display:flex;gap:6px;padding:10px;border-top:1px solid rgba(0,240,255,.2)}
+.na-row input,.na-form input,.na-form textarea{flex:1;background:#05060d;border:1px solid rgba(0,240,255,.35);color:#e6e9ff;border-radius:8px;padding:8px 10px;font:inherit;width:100%}
+.na-row button,.na-form button{margin:0;padding:8px 14px;font-size:.9rem}
+.na-modal{position:fixed;inset:0;background:rgba(5,6,13,.85);z-index:1001;display:none;align-items:center;justify-content:center;padding:20px}
+.na-modal.open{display:flex}
+.na-form{background:#0d0f1f;border:1px solid rgba(255,43,214,.5);box-shadow:0 0 24px rgba(255,43,214,.4);border-radius:14px;padding:22px;width:min(92vw,380px);display:flex;flex-direction:column;gap:10px;color:#e6e9ff;font-family:"Segoe UI",system-ui,sans-serif}
+.na-form h3{color:#ff2bd6;text-shadow:0 0 10px #ff2bd6}
+.na-form .na-row2{display:flex;gap:8px;justify-content:flex-end}
+.na-form .na-cancel{border-color:#7a80a8;color:#7a80a8;box-shadow:none}
+.na-form .na-cancel:hover{background:#7a80a8;color:#05060d}
+.na-footer{text-align:center;padding:18px;color:#7a80a8;font-size:.9rem;border-top:1px solid rgba(0,240,255,.1)}
+.na-footer a{color:#25D366;text-decoration:none;font-weight:700}
+</style>
+<style id="na-hl-css">
+.na-hl{color:#00f0ff;font-weight:800;text-shadow:0 0 8px #00f0ff,0 0 18px #00f0ff;letter-spacing:.5px}
+.na-top{width:100%;text-align:center;padding:10px 12px;background:linear-gradient(90deg,#0d0f1f,#14163a,#0d0f1f);border-bottom:1px solid rgba(255,43,214,.5);color:#e6e9ff;font-family:"Segoe UI",system-ui,sans-serif;font-size:1.05rem;position:relative;z-index:50}
+.na-top .na-hl{color:#ff2bd6;text-shadow:0 0 10px #ff2bd6,0 0 22px #ff2bd6;font-size:1.2rem}
+.na-footer{font-size:1.05rem}
+.na-footer .na-hl{font-size:1.2rem}
+.na-by{color:#00f0ff !important}
+</style>
+</head>
+<body>
+<div class="na-top">Created by <span class="na-hl">HARSHIT LAKHORIYA</span> &nbsp;·&nbsp; <span class="na-hl">+91 9205205981</span></div>
+
+<header>
+  <a class="logo" href="index.html">NEON<span>ARCADE</span><span class="na-by">by HARSHIT LAKHORIYA</span></a>
+  <nav><a class="back" href="leaderboard.html" style="margin-right:18px">Leaderboard</a><a class="back" href="index.html">← Back</a></nav>
+</header>
+
+<div class="stats">
+  <div><small>Score</small><b id="score">0</b></div>
+  <div class="best"><small>Best</small><b id="best">0</b></div>
+  <div><small>Speed</small><b id="speed">1</b></div>
+</div>
+
+<div class="board-wrap">
+  <canvas id="game" width="400" height="400"></canvas>
+  <div class="overlay" id="overlay">
+    <h2 id="overlay-title">NEON SNAKE</h2>
+    <p id="overlay-text">Use Arrow keys or WASD to control</p>
+    <button class="neon" id="start-btn">Start</button>
+  </div>
+</div>
+
+<p class="controls-hint desktop-only">Arrow keys / WASD: move · Space: pause</p>
+
+<div class="mobile-controls" id="mobile-controls">
+  <button class="empty"></button>
+  <button data-dir="up">▲</button>
+  <button class="empty"></button>
+  <button data-dir="left">◀</button>
+  <button data-dir="down">▼</button>
+  <button data-dir="right">▶</button>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  const GRID = 20;
+  const CELL = canvas.width / GRID;
+
+  const scoreEl = document.getElementById('score');
+  const bestEl = document.getElementById('best');
+  const speedEl = document.getElementById('speed');
+  const overlay = document.getElementById('overlay');
+  const overlayTitle = document.getElementById('overlay-title');
+  const overlayText = document.getElementById('overlay-text');
+  const startBtn = document.getElementById('start-btn');
+
+  let snake, dir, nextDir, food, score, level, running, paused, gameOver;
+  let best = Number(localStorage.getItem('neonSnakeBest') || 0);
+  bestEl.textContent = best;
+
+  const SCORE_KEY = 'neonArcade.snake.scores';
+  function saveScore(value) {
+    if (value <= 0) return;
+    let name = localStorage.getItem('neonArcade.playerName') || '';
+    name = (prompt('Score ' + value + '! Enter your name for the leaderboard:', name) || 'Guest').trim().slice(0, 14) || 'Guest';
+    localStorage.setItem('neonArcade.playerName', name);
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(SCORE_KEY)) || []; } catch (e) {}
+    list.push({ name, score: value, date: Date.now() });
+    list.sort((a, b) => b.score - a.score);
+    localStorage.setItem(SCORE_KEY, JSON.stringify(list.slice(0, 10)));
+  }
+
+  let particles = [];
+  let lastTick = 0;
+  let tickMs = 130;
+  let shake = 0;
+
+  function reset() {
+    snake = [
+      { x: 10, y: 10 },
+      { x: 9, y: 10 },
+      { x: 8, y: 10 }
+    ];
+    dir = { x: 1, y: 0 };
+    nextDir = { x: 1, y: 0 };
+    score = 0;
+    level = 1;
+    tickMs = 130;
+    particles = [];
+    shake = 0;
+    placeFood();
+    updateHud();
+  }
+
+  function placeFood() {
+    while (true) {
+      const f = { x: Math.floor(Math.random() * GRID), y: Math.floor(Math.random() * GRID) };
+      if (!snake.some(s => s.x === f.x && s.y === f.y)) { food = f; return; }
+    }
+  }
+
+  function updateHud() {
+    scoreEl.textContent = score;
+    speedEl.textContent = level;
+  }
+
+  function spawnParticles(x, y, color, count = 14) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 1 + Math.random() * 3;
+      particles.push({
+        x, y,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        color
+      });
+    }
+  }
+
+  function setDirection(dx, dy) {
+    if (!running || paused) return;
+    if (dx === -dir.x && dy === -dir.y) return;
+    nextDir = { x: dx, y: dy };
+  }
+
+  function step() {
+    dir = nextDir;
+    const head = { x: snake[0].x + dir.x, y: snake[0].y + dir.y };
+
+    if (head.x < 0 || head.x >= GRID || head.y < 0 || head.y >= GRID ||
+        snake.some(s => s.x === head.x && s.y === head.y)) {
+      endGame();
+      return;
+    }
+
+    snake.unshift(head);
+
+    if (head.x === food.x && head.y === food.y) {
+      score += 10;
+      spawnParticles(head.x * CELL + CELL / 2, head.y * CELL + CELL / 2, '#ff2bd6', 20);
+      shake = 6;
+      if (score % 50 === 0) {
+        level++;
+        tickMs = Math.max(60, tickMs - 10);
+      }
+      placeFood();
+      updateHud();
+    } else {
+      snake.pop();
+    }
+  }
+
+  function endGame() {
+    running = false;
+    gameOver = true;
+    shake = 14;
+    spawnParticles(snake[0].x * CELL + CELL / 2, snake[0].y * CELL + CELL / 2, '#ff2bd6', 40);
+    saveScore(score);
+    if (score > best) {
+      best = score;
+      localStorage.setItem('neonSnakeBest', best);
+      bestEl.textContent = best;
+    }
+    setTimeout(() => {
+      overlayTitle.textContent = 'GAME OVER';
+      overlayText.textContent = 'Score: ' + score + (score >= best && score > 0 ? '  ·  New best!' : '');
+      startBtn.textContent = 'Play again';
+      overlay.classList.remove('hidden');
+    }, 500);
+  }
+
+  function startGame() {
+    reset();
+    running = true;
+    paused = false;
+    gameOver = false;
+    overlay.classList.add('hidden');
+    lastTick = performance.now();
+  }
+
+  function draw(now) {
+    ctx.save();
+    if (shake > 0) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      shake *= 0.85;
+      if (shake < 0.3) shake = 0;
+    }
+
+    ctx.fillStyle = '#03040a';
+    ctx.fillRect(-10, -10, canvas.width + 20, canvas.height + 20);
+
+    // Grid lines
+    ctx.strokeStyle = 'rgba(0, 240, 255, 0.06)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= GRID; i++) {
+      ctx.beginPath();
+      ctx.moveTo(i * CELL, 0); ctx.lineTo(i * CELL, canvas.height);
+      ctx.moveTo(0, i * CELL); ctx.lineTo(canvas.width, i * CELL);
+      ctx.stroke();
+    }
+
+    // Food (pulsing magenta)
+    if (food) {
+      const pulse = 0.5 + 0.5 * Math.sin(now / 150);
+      const cx = food.x * CELL + CELL / 2;
+      const cy = food.y * CELL + CELL / 2;
+      ctx.shadowBlur = 20 + pulse * 15;
+      ctx.shadowColor = '#ff2bd6';
+      ctx.fillStyle = '#ff2bd6';
+      ctx.beginPath();
+      ctx.arc(cx, cy, CELL * 0.3 + pulse * 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Snake (cyan, fading toward tail)
+    snake.forEach((s, i) => {
+      const t = i / snake.length;
+      const alpha = 1 - t * 0.6;
+      ctx.shadowBlur = i === 0 ? 22 : 10;
+      ctx.shadowColor = '#00f0ff';
+      ctx.fillStyle = `rgba(0, 240, 255, ${alpha})`;
+      const pad = i === 0 ? 1 : 2;
+      ctx.fillRect(s.x * CELL + pad, s.y * CELL + pad, CELL - pad * 2, CELL - pad * 2);
+    });
+
+    // Particles
+    particles.forEach(p => {
+      ctx.shadowBlur = 10;
+      ctx.shadowColor = p.color;
+      ctx.fillStyle = p.color;
+      ctx.globalAlpha = Math.max(p.life, 0);
+      ctx.fillRect(p.x, p.y, 3, 3);
+    });
+    ctx.globalAlpha = 1;
+    ctx.shadowBlur = 0;
+
+    ctx.restore();
+  }
+
+  function updateParticles() {
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.95;
+      p.vy *= 0.95;
+      p.life -= 0.03;
+    });
+    particles = particles.filter(p => p.life > 0);
+  }
+
+  function loop(now) {
+    if (running && !paused && now - lastTick >= tickMs) {
+      step();
+      lastTick = now;
+    }
+    updateParticles();
+    draw(now);
+    requestAnimationFrame(loop);
+  }
+
+  function togglePause() {
+    if (!running || gameOver) return;
+    paused = !paused;
+    overlayTitle.textContent = 'PAUSED';
+    overlayText.textContent = 'Press Space or Start to continue';
+    startBtn.textContent = 'Resume';
+    overlay.classList.toggle('hidden', !paused);
+    if (!paused) lastTick = performance.now();
+  }
+
+  const keyMap = {
+    ArrowUp: [0, -1], KeyW: [0, -1],
+    ArrowDown: [0, 1], KeyS: [0, 1],
+    ArrowLeft: [-1, 0], KeyA: [-1, 0],
+    ArrowRight: [1, 0], KeyD: [1, 0]
+  };
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (running) togglePause();
+      return;
+    }
+    const d = keyMap[e.code];
+    if (d) {
+      e.preventDefault();
+      setDirection(d[0], d[1]);
+    }
+  });
+
+  startBtn.addEventListener('click', () => {
+    if (paused) {
+      togglePause();
+    } else {
+      startGame();
+    }
+  });
+
+  document.querySelectorAll('[data-dir]').forEach(btn => {
+    const map = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+    const handler = e => {
+      e.preventDefault();
+      const d = map[btn.dataset.dir];
+      setDirection(d[0], d[1]);
+    };
+    btn.addEventListener('touchstart', handler, { passive: false });
+    btn.addEventListener('mousedown', handler);
+  });
+
+  reset();
+  requestAnimationFrame(loop);
+})();
+</script>
+
+<div class="na-footer"><span class="na-hl">HARSHIT LAKHORIYA</span> &nbsp;·&nbsp; <span class="na-hl">+91 9205205981</span></div>
+
+<a class="na-fab na-wa" href="https://wa.me/919205205981" target="_blank" rel="noopener" title="Chat on WhatsApp">&#128172;</a>
+<button class="na-fab na-fb" id="naFbBtn" title="Give Feedback">&#9998;</button>
+<button class="na-fab na-bot" id="naBotBtn" title="Chatbot">&#129302;</button>
+
+<div class="na-panel" id="naBot">
+  <header><span>NeonArcade Bot</span><button class="na-x" id="naBotX">✕</button></header>
+  <div class="na-msgs" id="naMsgs"></div>
+  <div class="na-row"><input id="naIn" placeholder="Ask something..." autocomplete="off"><button id="naSend">Send</button></div>
+</div>
+
+<div class="na-modal" id="naModal">
+  <div class="na-form">
+    <h3>Give Feedback</h3>
+    <input id="naFName" placeholder="Your name">
+    <textarea id="naFMsg" rows="4" placeholder="Your feedback or suggestion"></textarea>
+    <div class="na-row2"><button class="na-cancel" id="naFCancel">Cancel</button><button id="naFSend">Send</button></div>
+  </div>
+</div>
+
+<script id="na-script">
+(() => {
+  const $ = id => document.getElementById(id);
+  const WA = "https://wa.me/919205205981";
+  const FAQ = [
+    [/snake|saap/i, "Snake: move with arrow keys or WASD. When the game ends, enter your name and your score is saved to the leaderboard."],
+    [/memory|card/i, "Memory Match: find all 8 pairs. The goal is to win in as few moves as possible."],
+    [/dodger|space|ulkaa|asteroid/i, "Space Dodger: move the ship with ← → or A D, drag on mobile."],
+    [/pong/i, "Pong: move the paddle with W/S or ↑ ↓ and hit the ball back past the AI."],
+    [/breakout|brick/i, "Breakout: move the paddle with ← → and break all the bricks."],
+    [/flap|pipe/i, "Neon Flap: press Space, click or tap to fly through the gaps between pipes."],
+    [/tic|tac|toe/i, "Tic Tac Toe: you are X, AI is O. Get three in a row to win."],
+    [/whack|mole/i, "Whack-a-Mole: click as many moles as you can in 30 seconds."],
+    [/catch|color|colour/i, "Color Catch: catch the right color block in your basket, a wrong one costs a life."],
+    [/simon|pattern/i, "Simon Says: watch the pattern and press it in the same order. Each level gets longer."],
+    [/leaderboard|score|best/i, "The leaderboard is in the header. For now, scores are saved only in this browser."],
+    [/login|sign|account/i, "Login and sign up are not available yet. They will come after Firebase is connected."],
+    [/shop|payment|buy|khareed/i, "Shop and payment are not available yet. They will come later."],
+    [/contact|number|baat|whatsapp|whats/i, "To chat with Harshit on WhatsApp, click the green button."],
+    [/hi|hello|hey|namaste|kaise/i, "Hi! Ask me anything about the games, leaderboard or website."],
+  ];
+  const DEFAULT = "I don't have an answer for that. Use the feedback button, or message Harshit on WhatsApp.";
+  const msgs = $("naMsgs");
+  function add(t, who) {
+    const d = document.createElement("div");
+    d.className = "na-m " + who;
+    d.textContent = t;
+    msgs.appendChild(d);
+    msgs.scrollTop = msgs.scrollHeight;
+  }
+  function answer(q) {
+    const hit = FAQ.find(([re]) => re.test(q));
+    add(hit ? hit[1] : DEFAULT, "bot");
+  }
+  add("Hi, I am the NeonArcade bot. What would you like to know?", "bot");
+  $("naBotBtn").onclick = () => $("naBot").classList.toggle("open");
+  $("naBotX").onclick = () => $("naBot").classList.remove("open");
+  function send() {
+    const v = $("naIn").value.trim();
+    if (!v) return;
+    add(v, "me");
+    $("naIn").value = "";
+    setTimeout(() => answer(v), 300);
+  }
+  $("naSend").onclick = send;
+  $("naIn").addEventListener("keydown", e => { if (e.key === "Enter") send(); });
+
+  $("naFbBtn").onclick = () => $("naModal").classList.add("open");
+  $("naFCancel").onclick = () => $("naModal").classList.remove("open");
+  $("naFSend").onclick = () => {
+    const name = $("naFName").value.trim() || "Anonymous";
+    const text = $("naFMsg").value.trim();
+    if (!text) { alert("Please write something first."); return; }
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem("neonArcade.feedback")) || []; } catch (e) {}
+    list.push({ name, text, date: new Date().toISOString() });
+    localStorage.setItem("neonArcade.feedback", JSON.stringify(list));
+    $("naFName").value = ""; $("naFMsg").value = "";
+    $("naModal").classList.remove("open");
+    alert("Thank you! Your feedback has been received.");
+  };
+})();
+</script>
+</body>
+</html>
